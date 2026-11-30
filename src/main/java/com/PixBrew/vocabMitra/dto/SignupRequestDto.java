@@ -21,6 +21,7 @@ public class SignupRequestDto {
     @NotBlank(message = "We require username for authentication so it cannot be blank.")
     private String username;
     @Email(message = "Please enter a valid email.")
+    @NotBlank(message = "Email is Required, it cannot be blank")
     private String email;
     @NotBlank(message = "Password cannot be blank.")
     @Min(value = 8, message = "Password must contain minimum 8 characters.")

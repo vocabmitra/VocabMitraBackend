@@ -15,7 +15,6 @@ import com.PixBrew.vocabMitra.service.UsersService;
 import com.PixBrew.vocabMitra.service.VocabsService;
 import com.PixBrew.vocabMitra.type.VocabType;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -24,11 +23,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -190,9 +187,10 @@ public class VocabsServiceImpl implements VocabsService {
     }
 
     @Override
-    public List<VocabResponse> getVocabsByQuery(String qVocab) {
+    public List<VocabResponse> getVocabsByQuery(String qVocab, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size);
         // 1. Fetching matching entities from the database
-        List<Vocabs> matchingVocabs = vocabsRepository.findByVocabContainingIgnoreCase(qVocab);
+        List<Vocabs> matchingVocabs = vocabsRepository.findByVocabContainingIgnoreCase(qVocab, pageRequest);
         // 2. Map the entities to DTOs
         return matchingVocabs.stream()
                 .map(vocabs -> modelMapper.map(vocabs, VocabResponse.class))
@@ -252,12 +250,25 @@ public class VocabsServiceImpl implements VocabsService {
     }
 
     @Override
-    public List<HiddenFieldVocabResponseDto> publicGetVocabsByQuery(String query) {
+    public List<HiddenFieldVocabResponseDto> publicGetVocabsByQuery(String query, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size);
 //        1. Finding matching vocabularies
-        List<Vocabs> similarVocabs = vocabsRepository.findByVocabContainingIgnoreCase(query);
+        List<Vocabs> similarVocabs = vocabsRepository.findByVocabContainingIgnoreCase(query, pageRequest);
 //        2. Mapping the vocabularies to HiddenVocabResponseDto
         return similarVocabs.stream()
                 .map(vocab -> modelMapper.map(vocab, HiddenFieldVocabResponseDto.class))
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public void vocabsUseCaseTagToUpperCase() {
+        List<Vocabs> needUpdate = vocabsRepository.findAll().stream()
+                .filter(v -> v.getUseCaseTag() != null)
+                .filter(v -> !v.getUseCaseTag().equals(v.getUseCaseTag().toUpperCase()))
+                .peek(v -> v.setUseCaseTag(v.getUseCaseTag().toUpperCase()))
+                .toList();
+        if(!needUpdate.isEmpty()) {
+            vocabsRepository.saveAll(needUpdate);
+        }
     }
 }

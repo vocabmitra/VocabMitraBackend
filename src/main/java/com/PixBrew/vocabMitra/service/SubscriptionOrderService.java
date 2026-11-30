@@ -1,5 +1,6 @@
 package com.PixBrew.vocabMitra.service;
 
+import com.PixBrew.vocabMitra.dto.PaymentVerificationResponseDto;
 import com.PixBrew.vocabMitra.dto.SubscriptionPaymentVerificationDto;
 import com.PixBrew.vocabMitra.dto.SubscriptionRequestDto;
 import com.PixBrew.vocabMitra.dto.SubscriptionResponseDto;
@@ -8,5 +9,5 @@ import org.springframework.security.core.Authentication;
 public interface SubscriptionOrderService {
 
     SubscriptionResponseDto createSubscriptionOrder(Authentication auth, SubscriptionRequestDto request) throws Exception;
-    boolean verifyAndActivateSubscription(Authentication auth, SubscriptionPaymentVerificationDto paymentVerificationDto);
+    PaymentVerificationResponseDto verifyAndActivateSubscription(Authentication auth, SubscriptionPaymentVerificationDto paymentVerificationDto);
 }

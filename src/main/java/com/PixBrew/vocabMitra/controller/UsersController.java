@@ -42,7 +42,7 @@ public class UsersController {
             throw new RuntimeException("exception in updateUser" + e.getMessage());
         }
     }
-    @DeleteMapping("/public/delete{id}")
+    @DeleteMapping("/public/delete/{id}")
     public ResponseEntity<Void> deleteUser(@PathVariable long id) {
         try {
             usersService.delete(id);
@@ -53,7 +53,7 @@ public class UsersController {
     }
     @PostMapping("/public/bookmarkVocab")
     public ResponseEntity<String> bookmarkVocab(Authentication auth,
-                                                @RequestParam(name = "VocabId") Long vocabId){
+                                                @RequestParam(name = "vocabId") Long vocabId){
         try {
             userVocabProgressBookMarkService.bookMarkVocab(auth, vocabId);
             return ResponseEntity.ok("Bookmarked Successfully");
@@ -64,7 +64,7 @@ public class UsersController {
 
     @PostMapping("/public/markVocabIsLearned")
     public ResponseEntity<String> markVocabIsLearned(Authentication auth,
-                                                @RequestParam(name = "VocabId") Long vocabId){
+                                                @RequestParam(name = "vocabId") Long vocabId){
         try {
             userVocabProgressBookMarkService.markVocabAsLearned(auth, vocabId);
             return ResponseEntity.ok("vocab Successfully marked as is learned");

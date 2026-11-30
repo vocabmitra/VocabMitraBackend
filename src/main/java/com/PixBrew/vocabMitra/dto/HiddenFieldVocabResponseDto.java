@@ -13,5 +13,5 @@ public class HiddenFieldVocabResponseDto {
     private VocabType vocabType;
     private String useCaseTag;
     private LocalDateTime updatedAt;
-    private boolean isPremium;
+    private Boolean isPremium;
 }

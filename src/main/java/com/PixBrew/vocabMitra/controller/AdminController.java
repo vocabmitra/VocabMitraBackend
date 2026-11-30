@@ -80,4 +80,9 @@ public class AdminController {
         subscriptionPlansService.deleteSubscriptionPLan(subscriptionPlanId);
         return ResponseEntity.noContent().build();
     }
+    @PostMapping("/useCaseTagToUpperCase")
+    public ResponseEntity<String> setVocabsUseCaseTagToUpperCase(){
+        vocabsService.vocabsUseCaseTagToUpperCase();
+        return ResponseEntity.ok("All VocabUseCases formatted to upper case");
+    }
 }

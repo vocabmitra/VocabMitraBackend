@@ -1,18 +1,15 @@
 package com.PixBrew.vocabMitra.controller;
 
-import com.PixBrew.vocabMitra.dto.SubscriptionPaymentVerificationDto;
-import com.PixBrew.vocabMitra.dto.SubscriptionRequestDto;
-import com.PixBrew.vocabMitra.dto.SubscriptionResponseDto;
+import com.PixBrew.vocabMitra.dto.*;
 import com.PixBrew.vocabMitra.service.SubscriptionOrderService;
+import com.PixBrew.vocabMitra.service.SubscriptionPlansService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -21,8 +18,10 @@ import java.util.Map;
 public class SubscriptionOrderController {
 
     private final SubscriptionOrderService subscriptionOrderService;
-//    Frontend asks for an Order ID to start the Razorpay popup
-    @PostMapping("/create-order")
+    private final SubscriptionPlansService subscriptionPlansService;
+
+    //    Frontend asks for an Order ID to start the Razorpay popup
+    @PostMapping("/private/create-order")
     public ResponseEntity<SubscriptionResponseDto> createSubscriptionOrder(Authentication auth,
                                                                            @RequestBody SubscriptionRequestDto requestDto) {
         try{
@@ -35,19 +34,24 @@ public class SubscriptionOrderController {
         }
     }
 //    Frontend sends the success details back for cryptographic verification
-    @PostMapping("/verify-payment")
-    public ResponseEntity<?> verifyPaymentForSubscriptionOrder(Authentication authentication,
-                                                               @RequestBody SubscriptionPaymentVerificationDto verificationDto) {
+    @PostMapping("/private/verify-payment")
+    public ResponseEntity<PaymentVerificationResponseDto> verifyPaymentForSubscriptionOrder(Authentication authentication,
+                                                                                            @RequestBody SubscriptionPaymentVerificationDto verificationDto) {
         try {
-            boolean isSuccessful = subscriptionOrderService.verifyAndActivateSubscription(authentication, verificationDto);
-            if(isSuccessful){
-                return ResponseEntity.ok(Map.of("message", "Payment verified and subscription activated successfully!"));
-            } else {
+            PaymentVerificationResponseDto response = subscriptionOrderService.verifyAndActivateSubscription(authentication, verificationDto);
+            if(!response.isVerified()){
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body(Map.of("error", "Payment verification failed. Invalid signature."));
+                        .body(response);
             }
+            return ResponseEntity.ok(response);
         } catch (Exception e) {
             throw new RuntimeException("Error verifying razorpay Payment: " + e.getMessage());
         }
+    }
+//    Method to publically view subscription plans
+    @GetMapping("/public")
+    public ResponseEntity<List<SubscriptionPlanUserResponseDto>> subscriptionPlanList(@RequestParam(defaultValue = "0") int page,
+                                                                                      @RequestParam(defaultValue = "10") int size){
+        return ResponseEntity.ok(subscriptionPlansService.getAllSubscriptionPlansPublic(page, size));
     }
 }

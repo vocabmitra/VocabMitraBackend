@@ -15,7 +15,7 @@ public interface VocabsRepository extends JpaRepository<Vocabs, Long> {
     boolean existsByVocabAndMeaning(String vocab, String meaning);
 
 
-    List<Vocabs> findByVocabContainingIgnoreCase(String qVocab);
+    List<Vocabs> findByVocabContainingIgnoreCase(String qVocab, Pageable pageable);
 
     Page<Vocabs> findByUseCaseTagIgnoreCase(String useCaseTag, Pageable pageable);
 

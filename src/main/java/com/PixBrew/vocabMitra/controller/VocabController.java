@@ -54,28 +54,32 @@ public class VocabController {
 //    private search feature to search any vocab
     @GetMapping("/private/search")
     public ResponseEntity<List<VocabResponse>> privateSearchVocabularies(
-            @RequestParam("query") String query
+            @RequestParam("query") String query,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
     ) {
         // Prevent empty searches from hitting the database
         if (query == null || query.trim().isEmpty()) {
             return ResponseEntity.ok(Collections.emptyList());
         }
 
-        List<VocabResponse> searchResults = vocabsService.getVocabsByQuery(query);
+        List<VocabResponse> searchResults = vocabsService.getVocabsByQuery(query, page, size);
         return ResponseEntity.ok(searchResults);
     }
 
     //    public search feature to search any vocab with limited details
     @GetMapping("/public/search")
     public ResponseEntity<List<HiddenFieldVocabResponseDto>> publicSearchVocabularies(
-            @RequestParam("query") String query
+            @RequestParam("query") String query,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
     ) {
         // Prevent empty searches from hitting the database
         if (query == null || query.trim().isEmpty()) {
             return ResponseEntity.ok(Collections.emptyList());
         }
 
-        List<HiddenFieldVocabResponseDto> searchResults = vocabsService.publicGetVocabsByQuery(query);
+        List<HiddenFieldVocabResponseDto> searchResults = vocabsService.publicGetVocabsByQuery(query, page, size);
         return ResponseEntity.ok(searchResults);
     }
 }

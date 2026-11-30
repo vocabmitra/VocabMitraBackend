@@ -1,5 +1,6 @@
 package com.PixBrew.vocabMitra.service.impl;
 
+import com.PixBrew.vocabMitra.dto.PaymentVerificationResponseDto;
 import com.PixBrew.vocabMitra.dto.SubscriptionPaymentVerificationDto;
 import com.PixBrew.vocabMitra.dto.SubscriptionRequestDto;
 import com.PixBrew.vocabMitra.dto.SubscriptionResponseDto;
@@ -98,7 +99,7 @@ public class SubscriptionOrderServiceImpl implements SubscriptionOrderService {
 
     @Override
     @Transactional
-    public boolean verifyAndActivateSubscription(Authentication auth, SubscriptionPaymentVerificationDto paymentVerificationDto) {
+    public PaymentVerificationResponseDto verifyAndActivateSubscription(Authentication auth, SubscriptionPaymentVerificationDto paymentVerificationDto) {
         // 1. Verify cryptographic signature via PaymentService
         String orderId = paymentVerificationDto.getRazorpayOrderId();
         String paymentId = paymentVerificationDto.getRazorpayPaymentId();
@@ -111,7 +112,10 @@ public class SubscriptionOrderServiceImpl implements SubscriptionOrderService {
         if (!isValid) {
             order.setStatus(OrderPaymentStatus.FAILED);
             orderRepository.save(order);
-            return false; // Tell frontend it failed
+            return PaymentVerificationResponseDto.builder()
+                    .verified(false)
+                    .message("Payment signature verification failed.")
+                    .build(); // Tell frontend it failed
         }
 
         // 2. Signature is valid! Update the Order Ledger
@@ -140,13 +144,23 @@ public class SubscriptionOrderServiceImpl implements SubscriptionOrderService {
         }
 
         user.setRole(RoleType.SUBSCRIBED_USER);
-        usersRepository.save(user);
+        Users updatedUser = usersRepository.save(user);
+
         SubscriptionPlans boughtPlan = subscriptionPlanRepo.findById(paymentVerificationDto.getSubscriptionPlanId())
                 .orElseThrow(()-> new IllegalArgumentException("Plan Not found with provided id"));
         long currentOrdersCount = boughtPlan.getOrderCount();
         boughtPlan.setOrderCount(currentOrdersCount + 1);
         subscriptionPlanRepo.save(boughtPlan);
-        return true;
+
+        String freshJwtToken = authUtil.createAccessToken(updatedUser);
+
+        return PaymentVerificationResponseDto.builder()
+                .verified(true)
+                .message("Payment verified and subscription activated.")
+                .jwt(freshJwtToken)
+                .role(updatedUser.getRole())
+                .subscriptionEndDate(updatedUser.getSubscriptionEndDate())
+                .build();
     }
 }
 

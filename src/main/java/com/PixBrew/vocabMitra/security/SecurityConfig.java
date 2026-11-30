@@ -16,6 +16,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -47,8 +48,9 @@ public class SecurityConfig {
                 .sessionManagement(sessionConfig -> sessionConfig
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**","/vocabs/public/**", "/test-payment.html").permitAll()
-                        .requestMatchers("/user/public/**", "/subscription/**").hasAnyRole(RoleType.USER.name(), RoleType.SUBSCRIBED_USER.name())
+                        .requestMatchers("/auth/**","/vocabs/public/**", "/test-payment.html",
+                                "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**", "/subscription/public/**").permitAll()
+                        .requestMatchers("/user/public/**", "/subscription/private/**").hasAnyRole(RoleType.USER.name(), RoleType.SUBSCRIBED_USER.name())
                         .requestMatchers("/user/private/**", "/vocabs/private/**").hasRole(RoleType.SUBSCRIBED_USER.name())
                         .requestMatchers("/admin/**").hasRole(RoleType.ADMIN.name())
                         .anyRequest().authenticated())

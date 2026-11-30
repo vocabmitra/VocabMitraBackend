@@ -2,6 +2,8 @@ package com.PixBrew.vocabMitra.service.impl;
 
 import com.PixBrew.vocabMitra.dto.SubscriptionPlanAdminRequestDto;
 import com.PixBrew.vocabMitra.dto.SubscriptionPlanAdminResponseDto;
+import com.PixBrew.vocabMitra.dto.SubscriptionPlanUserResponseDto;
+import com.PixBrew.vocabMitra.dto.SubscriptionResponseDto;
 import com.PixBrew.vocabMitra.entity.SubscriptionPlans;
 import com.PixBrew.vocabMitra.entity.Users;
 import com.PixBrew.vocabMitra.repository.SubscriptionPlanRepo;
@@ -9,12 +11,12 @@ import com.PixBrew.vocabMitra.service.SubscriptionPlansService;
 import com.PixBrew.vocabMitra.service.UsersService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -92,5 +94,22 @@ public class SubscriptionPlansServiceImpl implements SubscriptionPlansService {
     @Override
     public void deleteSubscriptionPLan(long subscriptionPlanId) {
         subscriptionPlanRepo.deleteById(subscriptionPlanId);
+    }
+
+    /**
+     * @return
+     */
+    @Override
+    public List<SubscriptionPlanUserResponseDto> getAllSubscriptionPlansPublic(int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size);
+        return subscriptionPlanRepo.findAll(pageRequest).getContent()
+                .stream()
+                .map(subscriptionPlans -> SubscriptionPlanUserResponseDto.builder()
+                        .subscriptionPlanId(subscriptionPlans.getSubscriptionPlanId())
+                        .planPrice(subscriptionPlans.getPlanPrice())
+                        .planName(subscriptionPlans.getPlanName())
+                        .durationInMonths(subscriptionPlans.getDurationInMonths())
+                        .build())
+                .toList();
     }
 }
