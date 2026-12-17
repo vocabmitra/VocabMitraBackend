@@ -28,14 +28,14 @@ public class VocabController {
             @RequestParam(defaultValue = "id", required = false) String sortBy
     ){
         try {
-            return ResponseEntity.ok(vocabsService.getAllVocabs(page, size, sortBy));
+            return ResponseEntity.ok(vocabsService.getAllPublicVocabs(page, size, sortBy));
         } catch (Exception e) {
             throw new RuntimeException(e.getMessage());
         }
     }
 
     //Vocabs Page for USER(tailored for them with full access)
-    @GetMapping("/private/all/user")
+    @GetMapping("/private/all")
     public ResponseEntity<Page<VocabCardResponseDto>> allVocabs(
             Authentication authentication,
             @RequestParam(defaultValue = "0") int page,

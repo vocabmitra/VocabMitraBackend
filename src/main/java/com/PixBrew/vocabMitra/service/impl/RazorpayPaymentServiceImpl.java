@@ -17,7 +17,7 @@ public class RazorpayPaymentServiceImpl implements PaymentService {
     private String keySecret;
 
     @Override
-    public String createOrder(int amountInPaise) throws Exception {
+    public String createOrderByMoney(int amountInPaise) throws Exception {
         RazorpayClient razorpayClient = new RazorpayClient(keyId, keySecret);
         JSONObject orderRequest = new JSONObject();
         // Razorpay expects the amount in paise, so multiply by 100

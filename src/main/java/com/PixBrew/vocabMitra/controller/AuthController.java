@@ -1,9 +1,6 @@
 package com.PixBrew.vocabMitra.controller;
 
-import com.PixBrew.vocabMitra.dto.LoginRequestDto;
-import com.PixBrew.vocabMitra.dto.LoginResponseDto;
-import com.PixBrew.vocabMitra.dto.SignupRequestDto;
-import com.PixBrew.vocabMitra.dto.SignupResponseDto;
+import com.PixBrew.vocabMitra.dto.*;
 import com.PixBrew.vocabMitra.service.AuthService;
 import com.PixBrew.vocabMitra.service.UsersService;
 import jakarta.validation.Valid;
@@ -24,18 +21,20 @@ public class AuthController {
 
     @PostMapping("/signUp")
     public ResponseEntity<SignupResponseDto> signUp(@Valid @RequestBody SignupRequestDto requestDto) {
-        try{
             return ResponseEntity.status((HttpStatus.CREATED)).body(authService.userSignUp(requestDto));
-        } catch (Exception e) {
-            throw new RuntimeException("exception at signUp" + e.getMessage());
-        }
     }
     @PostMapping("/login")
     public ResponseEntity<LoginResponseDto> login(@Valid @RequestBody LoginRequestDto loginRequestDto) {
-        try {
             return ResponseEntity.status(HttpStatus.CREATED).body(authService.userLogin(loginRequestDto));
-        } catch (Exception e) {
-            throw new RuntimeException("exception in login" + e.getMessage());
-        }
+    }
+    @PostMapping("/forgot-Password")
+    public ResponseEntity<String> sendResetLinkToEmail(@RequestBody ForgotPasswordRequestDto requestDto){
+        authService.sendPasswordResetLink(requestDto);
+        return ResponseEntity.ok("If an account exists, a reset link was sent.");
+    }
+    @PostMapping("/reset-Password")
+    public ResponseEntity<String> resetPassword(@RequestBody ResetPasswordRequestDto passwordRequestDto) {
+            authService.verifyAndResetPassword(passwordRequestDto);
+            return ResponseEntity.ok("PasswordChanged Successfully");
     }
 }

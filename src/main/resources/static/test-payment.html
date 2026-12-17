@@ -45,11 +45,11 @@
         const planId = document.getElementById('subscriptionPlanId').value;
         if (!token) return alert("Please paste your JWT Token first!");
 
-        logMsg("1. Calling backend /subscription/create-order...");
+        logMsg("1. Calling backend /subscription/private/create-order...");
 
         try {
             // STEP 1: Ask Backend to create the order
-            const orderResponse = await fetch('/subscription/create-order', {
+            const orderResponse = await fetch('/subscription/private/create-order', {
                 method: 'POST',
                 headers: {
                     'Authorization': 'Bearer ' + token,
@@ -78,7 +78,7 @@
                     // STEP 3: Send success details to backend for verification
 logMsg("3. Sending to /subscription/verify-payment...");
 
-const verifyRes = await fetch('/subscription/verify-payment', {
+const verifyRes = await fetch('/subscription/private/verify-payment', {
     method: 'POST',
     headers: {
         'Authorization': 'Bearer ' + token,

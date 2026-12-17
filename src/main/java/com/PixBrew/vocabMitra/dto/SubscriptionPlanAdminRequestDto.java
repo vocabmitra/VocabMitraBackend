@@ -3,6 +3,7 @@ package com.PixBrew.vocabMitra.dto;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.time.Instant;
@@ -11,10 +12,12 @@ import java.time.Instant;
 public class SubscriptionPlanAdminRequestDto {
     @NotBlank(message = "Plan name cannot be blank.")
     private String planName;
-    @NotBlank(message = "Plan Duration cannot be blank.")
+    @NotNull(message = "Plan Duration cannot be Null.")
     @Max(value = 6, message = "Plan duration cannot be more than 6 Months.")
     private int durationInMonths;
-    @NotBlank(message = "Subscription Plan Price cannot be blank.")
-    @Min(value = 100, message = "Subscription Plan Price cannot be less than 100(INR).")
+    @NotNull(message = "Subscription Plan Price cannot be Null.")
+    @Min(value = 98, message = "Subscription Plan Price cannot be less than 98(INR).")
     private double planPrice;
+    @Min(value = 49, message = "Minimum point value must be greater than 49")
+    private int referralPointsRequired;
 }

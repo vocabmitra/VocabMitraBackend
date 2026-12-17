@@ -1,10 +1,7 @@
 package com.PixBrew.vocabMitra.dto;
 
 import jakarta.persistence.Column;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.*;
 import lombok.*;
 
 @Data
@@ -24,6 +21,7 @@ public class SignupRequestDto {
     @NotBlank(message = "Email is Required, it cannot be blank")
     private String email;
     @NotBlank(message = "Password cannot be blank.")
-    @Min(value = 8, message = "Password must contain minimum 8 characters.")
+    @Size(min = 8, max = 50, message = "Password must contain minimum 8 characters.")
     private String password;
+    private String referralCode;
 }

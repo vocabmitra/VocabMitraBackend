@@ -29,4 +29,10 @@ public interface VocabsService {
     List<HiddenFieldVocabResponseDto> publicGetVocabsByQuery(String query, int page, int size);
 
     void vocabsUseCaseTagToUpperCase();
+
+    Page<VocabResponse> getAllPublicVocabs(int page, int size, String sortBy);
+
+    List<VocabCardResponseDto> privateGetVocabsByVocabType(Authentication auth, String vocabType, int page, int size, String sortBy);
+
+    List<VocabCardResponseDto> publicGetVocabsByVocabType(Authentication auth, String vocabType, int page, int size, String sortBy);
 }

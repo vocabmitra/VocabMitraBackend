@@ -1,6 +1,7 @@
 package com.PixBrew.vocabMitra.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
@@ -9,6 +10,6 @@ import lombok.Setter;
 @Getter
 @Setter
 public class SubscriptionRequestDto {
-    @NotBlank(message = "Subscription Plan Id cannot be blank.")
+    @NotNull(message = "Subscription Plan Id cannot be blank.")
     private long subscriptionPlanId;
 }

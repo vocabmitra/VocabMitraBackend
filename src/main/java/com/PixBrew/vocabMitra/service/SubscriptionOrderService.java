@@ -8,6 +8,6 @@ import org.springframework.security.core.Authentication;
 
 public interface SubscriptionOrderService {
 
-    SubscriptionResponseDto createSubscriptionOrder(Authentication auth, SubscriptionRequestDto request) throws Exception;
+    SubscriptionResponseDto createSubscriptionOrderByMoney(Authentication auth, SubscriptionRequestDto request) throws Exception;
     PaymentVerificationResponseDto verifyAndActivateSubscription(Authentication auth, SubscriptionPaymentVerificationDto paymentVerificationDto);
 }

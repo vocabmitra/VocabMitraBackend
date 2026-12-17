@@ -10,4 +10,5 @@ public class SubscriptionPlanUserResponseDto {
     private String planName;
     private int durationInMonths;
     private double planPrice;
+    private int referralPointsRequired;
 }

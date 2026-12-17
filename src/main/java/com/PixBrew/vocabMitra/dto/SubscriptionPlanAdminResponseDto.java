@@ -1,10 +1,13 @@
 package com.PixBrew.vocabMitra.dto;
 
+import com.PixBrew.vocabMitra.entity.Users;
+import lombok.Builder;
 import lombok.Data;
 
 import java.time.Instant;
 
 @Data
+@Builder
 public class SubscriptionPlanAdminResponseDto {
     private long subscriptionPlanId;
     private String planName;
@@ -13,5 +16,7 @@ public class SubscriptionPlanAdminResponseDto {
     private long orderCount;
     private Instant createdAt;
     private Instant updatedAt;
-    private long updatedByAdmin;
+    private String updatedByAdmin;
+    private String createdByAdmin;
+    private int referralPointsRequired;
 }

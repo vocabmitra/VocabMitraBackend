@@ -13,7 +13,7 @@ import java.util.List;
 @Entity
 @Table(name ="subscription_plans")
 @AllArgsConstructor
-@RequiredArgsConstructor
+@NoArgsConstructor
 @Getter
 @Setter
 @Builder
@@ -27,7 +27,10 @@ public class SubscriptionPlans {
     private int durationInMonths;
     @Column(nullable = false)
     private double planPrice;
+    private int referralPointsRequired;
     private long orderCount;
+    @Column(nullable = false)
+    private long createdByAdmin;
     @CreationTimestamp
     private Instant createdAt;
     @UpdateTimestamp

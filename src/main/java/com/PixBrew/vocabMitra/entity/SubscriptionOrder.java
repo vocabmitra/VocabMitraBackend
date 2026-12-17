@@ -1,6 +1,7 @@
 package com.PixBrew.vocabMitra.entity;
 
 import com.PixBrew.vocabMitra.type.OrderPaymentStatus;
+import com.PixBrew.vocabMitra.type.PaidByType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -43,6 +44,7 @@ public class SubscriptionOrder {
 
     // Amount stored in subunits (Paise) as per Razorpay standards
     private int amountPaid;
+    private int pointsUsed;
 
     @ManyToOne
     @JoinColumn(name = "subscription_plan_id", nullable = false)
@@ -58,4 +60,7 @@ public class SubscriptionOrder {
 
     @UpdateTimestamp
     private Instant updatedAt;
+
+    @Enumerated(EnumType.STRING)
+    private PaidByType paidByType;
 }

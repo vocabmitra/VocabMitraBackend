@@ -10,4 +10,5 @@ public class SubscriptionResponseDto {
     private int amount; // in paise
     private String currency;
     private String plan;
+    private int referralPointsRequired;
 }

@@ -6,6 +6,8 @@ import com.razorpay.RazorpayException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -31,6 +33,48 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(exceptionDto);
+    }
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<GlobalExceptionResponseDto> handleIllegalArgumentException(
+            UserDoesNotExistException e, HttpServletRequest request) {
+        GlobalExceptionResponseDto exceptionResponseDto = new GlobalExceptionResponseDto();
+        exceptionResponseDto.setTimestamp(Instant.now());
+        exceptionResponseDto.setStatusCode(HttpStatus.BAD_REQUEST.value());
+        exceptionResponseDto.setError(HttpStatus.BAD_REQUEST.getReasonPhrase());
+        exceptionResponseDto.setMessage(e.getMessage());
+        exceptionResponseDto.setPath(request.getRequestURI());
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(exceptionResponseDto);
+    }
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<GlobalExceptionResponseDto> handleAuthenticationException(
+            UserDoesNotExistException e, HttpServletRequest request) {
+        GlobalExceptionResponseDto exceptionResponseDto = new GlobalExceptionResponseDto();
+        exceptionResponseDto.setTimestamp(Instant.now());
+        exceptionResponseDto.setStatusCode(HttpStatus.UNAUTHORIZED.value());
+        exceptionResponseDto.setError(HttpStatus.UNAUTHORIZED.getReasonPhrase());
+        exceptionResponseDto.setMessage(e.getMessage());
+        exceptionResponseDto.setPath(request.getRequestURI());
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(exceptionResponseDto);
+    }
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<GlobalExceptionResponseDto> handleHttpMessageNotReadableException(
+            UserDoesNotExistException e, HttpServletRequest request) {
+        GlobalExceptionResponseDto exceptionResponseDto = new GlobalExceptionResponseDto();
+        exceptionResponseDto.setTimestamp(Instant.now());
+        exceptionResponseDto.setStatusCode(HttpStatus.BAD_REQUEST.value());
+        exceptionResponseDto.setError(HttpStatus.BAD_REQUEST.getReasonPhrase());
+        exceptionResponseDto.setMessage(e.getMessage());
+        exceptionResponseDto.setPath(request.getRequestURI());
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(exceptionResponseDto);
     }
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ValidationExceptionResponseDto> handleMethodArgumentNotValidException(
@@ -88,8 +132,36 @@ public class GlobalExceptionHandler {
             RazorpayException e, HttpServletRequest request) {
         GlobalExceptionResponseDto exceptionResponseDto = new GlobalExceptionResponseDto();
         exceptionResponseDto.setTimestamp(Instant.now());
-        exceptionResponseDto.setStatusCode(HttpStatus.BAD_GATEWAY.value());
-        exceptionResponseDto.setError(HttpStatus.BAD_GATEWAY.getReasonPhrase());
+        exceptionResponseDto.setStatusCode(HttpStatus.NOT_IMPLEMENTED.value());
+        exceptionResponseDto.setError(HttpStatus.NOT_IMPLEMENTED.getReasonPhrase());
+        exceptionResponseDto.setMessage(e.getMessage());
+        exceptionResponseDto.setPath(request.getRequestURI());
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(exceptionResponseDto);
+    }
+    @ExceptionHandler(UserDoesNotExistException.class)
+    public ResponseEntity<GlobalExceptionResponseDto> handleUserDoesNotExistException(
+            UserDoesNotExistException e, HttpServletRequest request) {
+        GlobalExceptionResponseDto exceptionResponseDto = new GlobalExceptionResponseDto();
+        exceptionResponseDto.setTimestamp(Instant.now());
+        exceptionResponseDto.setStatusCode(HttpStatus.BAD_REQUEST.value());
+        exceptionResponseDto.setError(HttpStatus.BAD_REQUEST.getReasonPhrase());
+        exceptionResponseDto.setMessage(e.getMessage());
+        exceptionResponseDto.setPath(request.getRequestURI());
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(exceptionResponseDto);
+    }
+    @ExceptionHandler(InvalidTokenException.class)
+    public ResponseEntity<GlobalExceptionResponseDto> handleInvalidTokenException(
+            UserDoesNotExistException e, HttpServletRequest request) {
+        GlobalExceptionResponseDto exceptionResponseDto = new GlobalExceptionResponseDto();
+        exceptionResponseDto.setTimestamp(Instant.now());
+        exceptionResponseDto.setStatusCode(HttpStatus.BAD_REQUEST.value());
+        exceptionResponseDto.setError(HttpStatus.BAD_REQUEST.getReasonPhrase());
         exceptionResponseDto.setMessage(e.getMessage());
         exceptionResponseDto.setPath(request.getRequestURI());
 

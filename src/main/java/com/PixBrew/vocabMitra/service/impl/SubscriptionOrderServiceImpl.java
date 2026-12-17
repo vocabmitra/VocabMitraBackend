@@ -16,6 +16,7 @@ import com.PixBrew.vocabMitra.service.PaymentService;
 import com.PixBrew.vocabMitra.service.SubscriptionOrderService;
 import com.PixBrew.vocabMitra.service.UsersService;
 import com.PixBrew.vocabMitra.type.OrderPaymentStatus;
+import com.PixBrew.vocabMitra.type.PaidByType;
 import com.PixBrew.vocabMitra.type.RoleType;
 import com.razorpay.RazorpayException;
 import lombok.RequiredArgsConstructor;
@@ -37,11 +38,10 @@ public class SubscriptionOrderServiceImpl implements SubscriptionOrderService {
     private final UsersRepository usersRepository;
     private final AuthUtil authUtil;
     private final SubscriptionPlanRepo subscriptionPlanRepo;
-    private final SubscriptionOrderRepo subscriptionOrderRepo;
 
     @Override
     @Transactional
-    public SubscriptionResponseDto createSubscriptionOrder(Authentication auth, SubscriptionRequestDto request) throws Exception {
+    public SubscriptionResponseDto createSubscriptionOrderByMoney(Authentication auth, SubscriptionRequestDto request) throws Exception {
         String username = auth.getName();
         Users currentUser = usersRepository.findByUsername(username)
                 .orElseThrow(() -> new RecordNotFoundException("User Not Found with username: " + username));
@@ -50,7 +50,7 @@ public class SubscriptionOrderServiceImpl implements SubscriptionOrderService {
                 .orElseThrow(() -> new RecordNotFoundException("Plan does not exist with id: " + request.getSubscriptionPlanId()));
 
         // SAFETY UPGRADE: Use findFirstBy... to prevent crashes if there are multiple abandoned clicks
-        Optional<SubscriptionOrder> alreadyPendingOrder = subscriptionOrderRepo
+        Optional<SubscriptionOrder> alreadyPendingOrder = orderRepository
                 .findFirstByUserAndPlanAndStatusOrderByCreatedAtDesc(currentUser, selectedPlan, OrderPaymentStatus.CREATED);
 
         if (alreadyPendingOrder.isPresent()) {
@@ -59,7 +59,7 @@ public class SubscriptionOrderServiceImpl implements SubscriptionOrderService {
             return SubscriptionResponseDto.builder()
                     .razorpayOrderId(pendingOrder.getRazorpayOrderId())
                     .plan(pendingOrder.getPlan().getPlanName())
-                    .amount(pendingOrder.getAmountPaid())
+                    .amount( Math.round(pendingOrder.getAmountPaid()*100))
                     .currency("INR")
                     .build();
         }
@@ -68,10 +68,10 @@ public class SubscriptionOrderServiceImpl implements SubscriptionOrderService {
         // Use Math.round to prevent weird floating-point precision drops (e.g. 129.0 * 100 becoming 12899.999...)
         int amountInPaise = (int) Math.round(amountInRupees * 100);
         int durationMonths = selectedPlan.getDurationInMonths();
-
+        System.out.println(amountInPaise);
         // Delegate to the PaymentService
         try{
-        String generatedOrderId = paymentService.createOrder(amountInPaise);
+        String generatedOrderId = paymentService.createOrderByMoney(amountInPaise);
 
             // Save state to your database
             SubscriptionOrder newOrder = SubscriptionOrder.builder()
@@ -81,10 +81,11 @@ public class SubscriptionOrderServiceImpl implements SubscriptionOrderService {
                     .plan(selectedPlan)
                     .amountPaid(amountInPaise / 100) // Storing Rupees
                     .user(currentUser)
+                    .paidByType(PaidByType.MONEY)
                     .build();
 
             // (Make sure your injected repo is consistently named! You used orderRepository here but subscriptionOrderRepo above)
-            subscriptionOrderRepo.save(newOrder);
+            orderRepository.save(newOrder);
 
             return SubscriptionResponseDto.builder()
                     .razorpayOrderId(generatedOrderId)
@@ -107,7 +108,13 @@ public class SubscriptionOrderServiceImpl implements SubscriptionOrderService {
         boolean isValid = paymentService.verifySignature(orderId, paymentId, signature);
 
         SubscriptionOrder order = orderRepository.findByRazorpayOrderId(orderId)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
+                .orElseThrow(() -> new RecordNotFoundException("Order not found"));
+
+//        Ownership check
+        if(!order.getUser().getUsername().equals(auth.getName())
+        ||order.getStatus() == OrderPaymentStatus.SUCCESS){
+            throw new IllegalArgumentException("Order cannot be processed");
+        }
 
         if (!isValid) {
             order.setStatus(OrderPaymentStatus.FAILED);
@@ -146,8 +153,7 @@ public class SubscriptionOrderServiceImpl implements SubscriptionOrderService {
         user.setRole(RoleType.SUBSCRIBED_USER);
         Users updatedUser = usersRepository.save(user);
 
-        SubscriptionPlans boughtPlan = subscriptionPlanRepo.findById(paymentVerificationDto.getSubscriptionPlanId())
-                .orElseThrow(()-> new IllegalArgumentException("Plan Not found with provided id"));
+        SubscriptionPlans boughtPlan = order.getPlan();
         long currentOrdersCount = boughtPlan.getOrderCount();
         boughtPlan.setOrderCount(currentOrdersCount + 1);
         subscriptionPlanRepo.save(boughtPlan);

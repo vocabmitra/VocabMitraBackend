@@ -8,6 +8,7 @@ import com.PixBrew.vocabMitra.dto.VocabResponse;
 import com.PixBrew.vocabMitra.entity.UserVocabProgressAndBookMarks;
 import com.PixBrew.vocabMitra.entity.Users;
 import com.PixBrew.vocabMitra.entity.Vocabs;
+import com.PixBrew.vocabMitra.exception.UserDoesNotExistException;
 import com.PixBrew.vocabMitra.repository.UserVocabProgressAndBookMarkRepo;
 import com.PixBrew.vocabMitra.repository.UsersRepository;
 import com.PixBrew.vocabMitra.repository.VocabsRepository;
@@ -24,6 +25,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -103,7 +105,7 @@ public class VocabsServiceImpl implements VocabsService {
                         break;
 
                     case "useCaseTag":
-                        existingVocab.setUseCaseTag((String) value);
+                        existingVocab.setUseCaseTag(value.toString().toUpperCase());
                         break;
 
                     case "trick":
@@ -201,19 +203,22 @@ public class VocabsServiceImpl implements VocabsService {
     @Transactional(readOnly = true)
     public Page<VocabCardResponseDto> getVocabsByUseCaseTag(Authentication auth, String useCaseTag, int page, int size, String sortBy) {
 
+        if(useCaseTag == null || useCaseTag.trim().isEmpty()){
+            return Page.empty();
+        }
         String username = auth.getName();;
         Users user = usersService.findUserByUsername(username);
         long userId = user.getId();
 
-        Pageable pageable = PageRequest.of(page, size, Sort.by(sortBy));
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(sortBy));
 
         // 1. Fetch the page of vocabs by tag
-        Page<Vocabs> vocabsPage = vocabsRepository.findByExactTagInList(useCaseTag, pageable);
+        Page<Vocabs> vocabsPage = vocabsRepository.findByExactTagInList(useCaseTag.trim().toUpperCase(), pageRequest);
 
         // PRO-TIP: Prevent SQL Crashes!
         // If no words exist for this tag, return an empty page immediately.
         if (!vocabsPage.hasContent()) {
-            return Page.empty(pageable); // Skips all the progress math!
+            return Page.empty(pageRequest); // Skips all the progress math!
         }
 
         // 2. Get the IDs of the vocabularies in the page
@@ -251,6 +256,10 @@ public class VocabsServiceImpl implements VocabsService {
 
     @Override
     public List<HiddenFieldVocabResponseDto> publicGetVocabsByQuery(String query, int page, int size) {
+
+        if(query == null || query.trim().isEmpty()){
+            return Collections.emptyList();
+        }
         PageRequest pageRequest = PageRequest.of(page, size);
 //        1. Finding matching vocabularies
         List<Vocabs> similarVocabs = vocabsRepository.findByVocabContainingIgnoreCase(query, pageRequest);
@@ -270,5 +279,128 @@ public class VocabsServiceImpl implements VocabsService {
         if(!needUpdate.isEmpty()) {
             vocabsRepository.saveAll(needUpdate);
         }
+    }
+
+    @Override
+    public Page<VocabResponse> getAllPublicVocabs(int page, int size, String sortBy) {
+        Pageable pageable= PageRequest.of(page, size, Sort.by(sortBy).descending());
+        return vocabsRepository.findByIsPremiumFalse(pageable)
+                .map(v -> modelMapper.map(v, VocabResponse.class));
+
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VocabCardResponseDto> privateGetVocabsByVocabType(Authentication auth, String vocabType, int page, int size, String sortBy) {
+
+        if(vocabType == null || vocabType.trim().isEmpty()){
+            return Collections.emptyList();
+        }
+        String username = auth.getName();
+        Users loggedInUser = usersRepository.findByUsername(username)
+                .orElseThrow(() -> new UserDoesNotExistException("User does not exist by userame: " + username));
+        VocabType queriedVocabType;
+        try {
+            queriedVocabType = VocabType.valueOf(vocabType.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid vocabType: '" + vocabType + "'. Allowed values: WORD, PHRASE, IDIOM, PHRASAL VERB");
+        }
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(sortBy).descending());
+        List<Vocabs> similarVocabs = vocabsRepository.findByVocabType(queriedVocabType, pageRequest);
+        if(similarVocabs.isEmpty()){
+            return Collections.emptyList();
+        }
+        List<Long> vocabIdsOnPage = similarVocabs.stream()
+                .map(Vocabs::getId)
+                .toList();
+        List<UserVocabProgressAndBookMarks> progressRes = progressAndBookMarkRepo
+                .findByUserIdAndVocabsIdIn(loggedInUser.getId(), vocabIdsOnPage);
+        Map<Long, UserVocabProgressAndBookMarks> progressMap = progressRes.stream()
+                .collect(Collectors.toMap(p -> p.getVocabs().getId(), p -> p));
+
+        return similarVocabs.stream()
+                .map(sVocabs -> {
+                    VocabResponse vocabResponse = new VocabResponse();
+                    vocabResponse.setId(sVocabs.getId());
+                    vocabResponse.setVocab(sVocabs.getVocab());
+                    vocabResponse.setVocabType(sVocabs.getVocabType());
+                    vocabResponse.setTrick(sVocabs.getTrick());
+                    vocabResponse.setMeaning(sVocabs.getMeaning());
+                    vocabResponse.setExample(sVocabs.getExample());
+                    vocabResponse.setIsPremium(sVocabs.getIsPremium());
+                    vocabResponse.setUseCaseTag(sVocabs.getUseCaseTag());
+                    vocabResponse.setMessage(sVocabs.getMessage());
+                    vocabResponse.setUpdatedAt(sVocabs.getUpdatedAt());
+
+                    VocabCardResponseDto vocabCardResponse = new VocabCardResponseDto();
+                    vocabCardResponse.setVocabResponse(vocabResponse);
+                    // Check if the user has interacted with this specific word
+                    if (progressMap.containsKey(sVocabs.getId())) {
+                        UserVocabProgressAndBookMarks progress = progressMap.get(sVocabs.getId());
+                        vocabCardResponse.setBookmarked(progress.isBookmarked());
+                        vocabCardResponse.setLearned(progress.isLearned());
+                    }else {
+                        // Default state if the user has never clicked anything on this word
+                        vocabCardResponse.setBookmarked(false);
+                        vocabCardResponse.setLearned(false);
+                    }
+                    return vocabCardResponse;
+                }).toList();
+    }
+
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VocabCardResponseDto> publicGetVocabsByVocabType(Authentication auth, String vocabType, int page, int size, String sortBy) {
+
+        if(vocabType == null || vocabType.trim().isEmpty()){
+            return Collections.emptyList();
+        }
+        String username = auth.getName();
+        Users loggedInUser = usersRepository.findByUsername(username)
+                .orElseThrow(() -> new UserDoesNotExistException("User Does not exist by username: " + username));
+        VocabType queriedVocabType;
+        try {
+            queriedVocabType = VocabType.valueOf(vocabType.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid vocabType: '" + vocabType + "'. Allowed values: WORD, PHRASE, IDIOM, PHRASAL VERB");
+        }
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(sortBy).descending());
+        List<Vocabs> similarVocabs = vocabsRepository.findByVocabTypeAndIsPremiumFalse(queriedVocabType, pageRequest);
+        if(similarVocabs.isEmpty()){
+            return Collections.emptyList();
+        }
+        List<Long> vocabIdsOnPage = similarVocabs.stream()
+                .map(Vocabs::getId)
+                .toList();
+        List<UserVocabProgressAndBookMarks> progressRes = progressAndBookMarkRepo
+                .findByUserIdAndVocabsIdIn(loggedInUser.getId(), vocabIdsOnPage);
+        Map<Long, UserVocabProgressAndBookMarks> progressMap = progressRes.stream()
+                .collect(Collectors.toMap(p->p.getVocabs().getId(), p->p));
+        return similarVocabs.stream()
+                .map(sVocabs -> {
+                    VocabResponse vocabResponse = new VocabResponse();
+                    vocabResponse.setId(sVocabs.getId());
+                    vocabResponse.setVocab(sVocabs.getVocab());
+                    vocabResponse.setVocabType(sVocabs.getVocabType());
+                    vocabResponse.setTrick(sVocabs.getTrick());
+                    vocabResponse.setMeaning(sVocabs.getMeaning());
+                    vocabResponse.setExample(sVocabs.getExample());
+                    vocabResponse.setIsPremium(sVocabs.getIsPremium());
+                    vocabResponse.setUseCaseTag(sVocabs.getUseCaseTag());
+                    vocabResponse.setMessage(sVocabs.getMessage());
+                    vocabResponse.setUpdatedAt(sVocabs.getUpdatedAt());
+                    VocabCardResponseDto vocabCardResponse = new VocabCardResponseDto();
+                    vocabCardResponse.setVocabResponse(vocabResponse);
+                    if(progressMap.containsKey(sVocabs.getId())){
+                        UserVocabProgressAndBookMarks progress = progressMap.get(sVocabs.getId());
+                        vocabCardResponse.setBookmarked(progress.isBookmarked());
+                        vocabCardResponse.setLearned(progress.isLearned());
+                    } else {
+                        vocabCardResponse.setBookmarked(false);
+                        vocabCardResponse.setLearned(false);
+                    }
+                    return vocabCardResponse;
+                }).toList();
     }
 }

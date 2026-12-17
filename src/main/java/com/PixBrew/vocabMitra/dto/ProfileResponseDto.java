@@ -16,7 +16,6 @@ public class ProfileResponseDto {
     private String lastName;
     private String username;
     private String email;
-
     // The lightweight statistics
     private long totalBookmarked;
     private long totalLearned;
@@ -24,4 +23,7 @@ public class ProfileResponseDto {
     private int currentStreak;
     private int maxStreak;
     private boolean isStreakActiveToday;
+    // The Referral code and points
+    private String myReferralCode;
+    private int referralPoint;
 }

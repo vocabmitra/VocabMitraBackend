@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -28,32 +29,20 @@ public class AdminController {
     //add new vocabulary
     @PostMapping("/addVocab")
     public ResponseEntity<VocabResponse> addVocab(@Valid @RequestBody VocabAddRequest vocabAddRequest){
-        try{
             return ResponseEntity.status(HttpStatus.CREATED).body(vocabsService.addVocablary(vocabAddRequest));
-        } catch (Exception e) {
-            throw new RuntimeException(e.getMessage());
-        }
     }
 
     //    patch update method
     @PatchMapping("/update")
     public ResponseEntity<VocabResponse> updateVocab(@RequestParam long id, @RequestBody Map< String, Object> updates){
-        try{
             return ResponseEntity.status(HttpStatus.CREATED).body(vocabsService.updateVocabDetails(id, updates));
-        } catch (Exception e) {
-            throw new RuntimeException(e.getMessage());
-        }
     }
     @GetMapping("/allVocabs")
     public ResponseEntity<Page<VocabResponse>> getAllVocabsForAdmin(
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size,
             @RequestParam(name = "sortBy", defaultValue = "id") String sortBy) {
-        try{
             return ResponseEntity.ok(vocabsService.getAllVocabs(page, size, sortBy));
-        } catch (Exception e) {
-            throw new RuntimeException("exception in getAllVocabsForAdmin()" + e.getMessage());
-        }
     }
 //    Subscription Related Management
 
@@ -84,5 +73,17 @@ public class AdminController {
     public ResponseEntity<String> setVocabsUseCaseTagToUpperCase(){
         vocabsService.vocabsUseCaseTagToUpperCase();
         return ResponseEntity.ok("All VocabUseCases formatted to upper case");
+    }
+    @GetMapping("/serach")
+    public ResponseEntity<List<VocabResponse>> searchVocabs(
+            @RequestParam(name = "query") String query,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size
+    ){
+        if(query == null || query.trim().isEmpty()) {
+            return ResponseEntity.ok(Collections.emptyList());
+        }
+        List<VocabResponse> searchResults = vocabsService.getVocabsByQuery(query, page, size);
+        return ResponseEntity.ok(searchResults);
     }
 }

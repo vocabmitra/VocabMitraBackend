@@ -48,7 +48,7 @@ public class SecurityConfig {
                 .sessionManagement(sessionConfig -> sessionConfig
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**","/vocabs/public/**", "/test-payment.html",
+                        .requestMatchers("/auth/**","/vocabs/public/**", "/test-payment.html", "/error",
                                 "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**", "/subscription/public/**").permitAll()
                         .requestMatchers("/user/public/**", "/subscription/private/**").hasAnyRole(RoleType.USER.name(), RoleType.SUBSCRIBED_USER.name())
                         .requestMatchers("/user/private/**", "/vocabs/private/**").hasRole(RoleType.SUBSCRIBED_USER.name())
