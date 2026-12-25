@@ -16,7 +16,9 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,7 +33,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
-    @Value("${forgot.password.frontend.url}")
+    @Value("${dev.forgot.password.frontend.url}")
     private String resetPageUrl;
 
     private final ModelMapper modelMapper;
@@ -85,6 +87,9 @@ public class AuthServiceImpl implements AuthService {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(loginRequestDto.getUsername(), loginRequestDto.getPassword())
         );
+        if(!authentication.isAuthenticated()){
+            throw new BadCredentialsException("Username or Password incorrect!!");
+        }
 
         // 2. Extract the successfully validated user
         Users users = (Users) authentication.getPrincipal();
@@ -116,48 +121,63 @@ public class AuthServiceImpl implements AuthService {
                 users.getRole() // Returns the downgraded role to the frontend React app
         );
     }
-
-
-//    the password reset logic
-
+    @Transactional
     public void sendPasswordResetLink(ForgotPasswordRequestDto requestDto) {
-        String email = requestDto.getEmail();
-        // 1. Find the user
+        String email = requestDto.getEmail().trim();
+
         Users user = usersRepository.findByEmail(email)
                 .orElseThrow(() -> new UserDoesNotExistException("User not found"));
-        //2 . Generate the secure token and set expiry to 15 mins
+
+        // Enforce one active token per user, and flush expired rows before inserting a new one
+        tokenRepo.findByUser(user).ifPresent(existingToken -> {
+            if (existingToken.getExpiryDate().isAfter(LocalDateTime.now())) {
+                throw new IllegalArgumentException(
+                        "A reset link was already sent. Please check your inbox or try again after 15 minutes.");
+            }
+            tokenRepo.delete(existingToken);
+            tokenRepo.flush();
+        });
+
         String token = UUID.randomUUID().toString();
         PasswordResetToken passwordResetToken = PasswordResetToken.builder()
                 .token(token)
                 .user(user)
-                .expiryDate(LocalDateTime.now().plusMinutes(15))
                 .build();
-        PasswordResetToken SavedPasswordResetToken = tokenRepo.save(passwordResetToken);
-        //3 Build the mail lonk pointing to The frontend's Password Reset Form
-        String resetUrl = resetPageUrl + token;//add to env file
-        //4 Send the email
+        passwordResetToken.setExpiryDateTo15Minutes();
+        tokenRepo.save(passwordResetToken);
+
+        String resetUrl = resetPageUrl.contains("?token=")
+                ? resetPageUrl + token
+                : resetPageUrl + "?token=" + token;
+
         SimpleMailMessage mailMessage = new SimpleMailMessage();
         mailMessage.setTo(user.getEmail());
-        mailMessage.setSubject("BrewBuy - Password Reset");
-        mailMessage.setText("Click here to reset your password: " + resetUrl);
+        mailMessage.setSubject("Vocab Mitra - Password Reset");
+        mailMessage.setText("Click the link below to reset your password (valid for 15 minutes):\n\n" + resetUrl);
         mailSender.send(mailMessage);
     }
-    // --- PART 2: VERIFY TOKEN & SAVE NEW PASSWORD ---
+
+    @Transactional(noRollbackFor = InvalidTokenException.class)
     public void verifyAndResetPassword(ResetPasswordRequestDto passwordRequestDto) {
-        //1 find verify that the token exists in db or not
-        String token = passwordRequestDto.getToken();
+        String token = passwordRequestDto.getToken().trim();
         PasswordResetToken resetToken = tokenRepo.findByToken(token)
                 .orElseThrow(() -> new InvalidTokenException("Invalid Token"));
-        //2 check if token is valid or has expired
-        if(resetToken.getExpiryDate().isBefore(LocalDateTime.now())){
-            tokenRepo.delete(resetToken);//clear the dead token
+
+        if (resetToken.getExpiryDate().isBefore(LocalDateTime.now())) {
+            // Commits deletion even though InvalidTokenException is thrown below
+            tokenRepo.delete(resetToken);
             throw new InvalidTokenException("Token has expired");
         }
-        //3 update the password for user
+
         Users user = resetToken.getUser();
         user.setPassword(passwordEncoder.encode(passwordRequestDto.getNewPassword()));
         usersRepository.save(user);
-        //4 delete the token now so it cannot be reused
+
         tokenRepo.delete(resetToken);
+    }
+
+    @Scheduled(fixedRate = 900_000) // runs every 15 minutes
+    public void purgeExpiredResetTokens() {
+        tokenRepo.deleteAllExpiredSince(LocalDateTime.now());
     }
 }

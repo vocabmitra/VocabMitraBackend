@@ -7,7 +7,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -50,7 +52,7 @@ public class GlobalExceptionHandler {
     }
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<GlobalExceptionResponseDto> handleAuthenticationException(
-            UserDoesNotExistException e, HttpServletRequest request) {
+            AuthenticationException e, HttpServletRequest request) {
         GlobalExceptionResponseDto exceptionResponseDto = new GlobalExceptionResponseDto();
         exceptionResponseDto.setTimestamp(Instant.now());
         exceptionResponseDto.setStatusCode(HttpStatus.UNAUTHORIZED.value());
@@ -59,12 +61,12 @@ public class GlobalExceptionHandler {
         exceptionResponseDto.setPath(request.getRequestURI());
 
         return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
+                .status(HttpStatus.UNAUTHORIZED)
                 .body(exceptionResponseDto);
     }
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<GlobalExceptionResponseDto> handleHttpMessageNotReadableException(
-            UserDoesNotExistException e, HttpServletRequest request) {
+            HttpMessageNotReadableException e, HttpServletRequest request) {
         GlobalExceptionResponseDto exceptionResponseDto = new GlobalExceptionResponseDto();
         exceptionResponseDto.setTimestamp(Instant.now());
         exceptionResponseDto.setStatusCode(HttpStatus.BAD_REQUEST.value());
@@ -138,7 +140,7 @@ public class GlobalExceptionHandler {
         exceptionResponseDto.setPath(request.getRequestURI());
 
         return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
+                .status(HttpStatus.NOT_IMPLEMENTED)
                 .body(exceptionResponseDto);
     }
     @ExceptionHandler(UserDoesNotExistException.class)
@@ -157,7 +159,7 @@ public class GlobalExceptionHandler {
     }
     @ExceptionHandler(InvalidTokenException.class)
     public ResponseEntity<GlobalExceptionResponseDto> handleInvalidTokenException(
-            UserDoesNotExistException e, HttpServletRequest request) {
+            InvalidTokenException e, HttpServletRequest request) {
         GlobalExceptionResponseDto exceptionResponseDto = new GlobalExceptionResponseDto();
         exceptionResponseDto.setTimestamp(Instant.now());
         exceptionResponseDto.setStatusCode(HttpStatus.BAD_REQUEST.value());
@@ -169,4 +171,19 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.BAD_REQUEST)
                 .body(exceptionResponseDto);
     }
+
+    @ExceptionHandler({BadCredentialsException.class, UsernameNotFoundException.class})
+    public ResponseEntity<GlobalExceptionResponseDto> handleBadCredentials(
+        BadCredentialsException e, HttpServletRequest request) {
+            GlobalExceptionResponseDto exceptionResponseDto = new GlobalExceptionResponseDto();
+            exceptionResponseDto.setTimestamp(Instant.now());
+            exceptionResponseDto.setStatusCode(HttpStatus.UNAUTHORIZED.value());
+            exceptionResponseDto.setError(HttpStatus.UNAUTHORIZED.getReasonPhrase());
+            exceptionResponseDto.setMessage("Incorrect username or password.");
+            exceptionResponseDto.setPath(request.getRequestURI());
+
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(exceptionResponseDto);
+        }
 }

@@ -28,13 +28,13 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.CREATED).body(authService.userLogin(loginRequestDto));
     }
     @PostMapping("/forgot-Password")
-    public ResponseEntity<String> sendResetLinkToEmail(@RequestBody ForgotPasswordRequestDto requestDto){
+    public ResponseEntity<String> sendResetLinkToEmail(@Valid @RequestBody ForgotPasswordRequestDto requestDto){
         authService.sendPasswordResetLink(requestDto);
         return ResponseEntity.ok("If an account exists, a reset link was sent.");
     }
     @PostMapping("/reset-Password")
-    public ResponseEntity<String> resetPassword(@RequestBody ResetPasswordRequestDto passwordRequestDto) {
+    public ResponseEntity<String> resetPassword(@Valid @RequestBody ResetPasswordRequestDto passwordRequestDto) {
             authService.verifyAndResetPassword(passwordRequestDto);
-            return ResponseEntity.ok("PasswordChanged Successfully");
+            return ResponseEntity.ok("Password Changed Successfully");
     }
 }
