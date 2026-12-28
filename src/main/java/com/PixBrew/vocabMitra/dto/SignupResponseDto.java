@@ -23,4 +23,5 @@ public class SignupResponseDto {
     private String email;
     private LocalDateTime createdAt;
     private RoleType role;
+    private String referralCode;
 }

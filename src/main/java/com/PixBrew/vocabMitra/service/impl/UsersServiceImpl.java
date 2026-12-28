@@ -2,6 +2,8 @@ package com.PixBrew.vocabMitra.service.impl;
 
 import com.PixBrew.vocabMitra.dto.ProfileResponseDto;
 import com.PixBrew.vocabMitra.entity.Users;
+import com.PixBrew.vocabMitra.exception.RecordNotFoundException;
+import com.PixBrew.vocabMitra.exception.UserDoesNotExistException;
 import com.PixBrew.vocabMitra.repository.UserVocabProgressAndBookMarkRepo;
 import com.PixBrew.vocabMitra.repository.UsersRepository;
 import com.PixBrew.vocabMitra.service.UsersService;
@@ -24,9 +26,10 @@ public class UsersServiceImpl implements UsersService {
 
     @Override
     @Transactional
-    public ProfileResponseDto loadUserProfile(long id) {
-        Users signedInUser = usersRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("User does not exist with id: " + id));
+    public ProfileResponseDto loadUserProfile(Authentication auth) {
+        String username = auth.getName();
+        Users signedInUser = usersRepository.findByUsername(username)
+                .orElseThrow(() -> new UserDoesNotExistException("User does not exist with username: " + username));
 
         ProfileResponseDto profileResponseDto = modelMapper.map(signedInUser, ProfileResponseDto.class);
 
@@ -54,7 +57,9 @@ public class UsersServiceImpl implements UsersService {
     public ProfileResponseDto updateUserProfile(Authentication authentication, Map<String, Object> updates) {
         try {
             String username = authentication.getName();
-            Users user = usersRepository.findByUsername(username);
+            Users user = usersRepository.findByUsername(username)
+                    .orElseThrow(()-> new RecordNotFoundException("User Not Found with username: "
+                            + username));
             long userId = user.getId();
             Users users = usersRepository.findById(userId)
                     .orElseThrow(() -> new IllegalArgumentException("User does not exist with id:  " + userId));
@@ -96,15 +101,18 @@ public class UsersServiceImpl implements UsersService {
     }
 
     @Override
-    public void delete(long id) {
-        Users existingUser = usersRepository.findById(id)
-                .orElseThrow(()-> new IllegalArgumentException("User not present with id: " + id));
+    public void delete(Authentication auth) {
+        String username = auth.getName();
+        Users existingUser = usersRepository.findByUsername(username)
+                .orElseThrow(()-> new UserDoesNotExistException("User Not Found By Username: " + username));
         usersRepository.delete(existingUser);
     }
 
     @Override
     public Users findUserByUsername(String username) {
-        return usersRepository.findByUsername(username);
+        return usersRepository.findByUsername(username)
+                .orElseThrow(()-> new RecordNotFoundException("User Not Found with username: "
+                        + username));
     }
 
     @Override

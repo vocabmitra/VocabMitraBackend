@@ -1,5 +1,6 @@
 package com.PixBrew.vocabMitra.security;
 
+import com.PixBrew.vocabMitra.type.RoleType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,6 +16,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -46,9 +48,11 @@ public class SecurityConfig {
                 .sessionManagement(sessionConfig -> sessionConfig
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**","/vocabs/public/**").permitAll()
-                        .requestMatchers("/user/**").hasRole("USER")
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/auth/**","/vocabs/public/**", "/test-payment.html", "/error",
+                                "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**", "/subscription/public/**").permitAll()
+                        .requestMatchers("/user/public/**", "/subscription/private/**").hasAnyRole(RoleType.USER.name(), RoleType.SUBSCRIBED_USER.name())
+                        .requestMatchers("/user/private/**", "/vocabs/private/**").hasRole(RoleType.SUBSCRIBED_USER.name())
+                        .requestMatchers("/admin/**").hasRole(RoleType.ADMIN.name())
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return httpSecurity.build();

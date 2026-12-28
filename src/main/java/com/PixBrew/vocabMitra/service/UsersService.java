@@ -8,12 +8,12 @@ import org.springframework.security.core.Authentication;
 import java.util.Map;
 
 public interface UsersService {
-     ProfileResponseDto loadUserProfile(long id);
+     ProfileResponseDto loadUserProfile(Authentication auth);
 
      ProfileResponseDto updateUserProfile(Authentication authentication, Map<String, Object> requestDto);
 
 
-    void delete(long id);
+    void delete(Authentication auth);
 
     Users findUserByUsername(String username);
 

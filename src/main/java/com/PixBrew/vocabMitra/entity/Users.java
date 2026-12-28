@@ -9,6 +9,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -17,7 +18,6 @@ import java.util.List;
 
 @Entity
 @NoArgsConstructor
-//@RequiredArgsConstructor
 @Builder
 @Getter
 @Setter
@@ -37,19 +37,30 @@ public class Users implements UserDetails {
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;
-//    @UpdateTimestamp
-//    private LocalDateTime lastLoggedIn;
     @Enumerated(EnumType.STRING)
     private RoleType role;
     @Column(columnDefinition = "integer default 0")
     private int currentStreak = 0;
     @Column(columnDefinition = "integer default 0")
     private int maxStreak = 0;
+//    Referral variables
+    @Column(unique = true, nullable = false)
+    private String myReferralCode;
+    @Builder.Default
+    @Column(columnDefinition = "integer default 0")
+    private int referralPoint = 0;
     // Tracks the exact calendar day they last interacted with a vocab
     private LocalDate lastActiveDate;
     @JsonIgnore
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<UserVocabProgressAndBookMarks> userVocabProgressAndBookMarksList = new ArrayList<>();
+    // Tracks their active subscription window
+    private Instant subscriptionStartDate;
+    private Instant subscriptionEndDate;
+    // Maps the user to their payment history
+    @JsonIgnore
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
+    private List<SubscriptionOrder> subscriptionOrders = new ArrayList<>();
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

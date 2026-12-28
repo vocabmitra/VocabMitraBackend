@@ -1,11 +1,9 @@
 package com.PixBrew.vocabMitra.controller;
 
-import com.PixBrew.vocabMitra.dto.LoginRequestDto;
-import com.PixBrew.vocabMitra.dto.LoginResponseDto;
-import com.PixBrew.vocabMitra.dto.SignupRequestDto;
-import com.PixBrew.vocabMitra.dto.SignupResponseDto;
+import com.PixBrew.vocabMitra.dto.*;
 import com.PixBrew.vocabMitra.service.AuthService;
 import com.PixBrew.vocabMitra.service.UsersService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,19 +20,21 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/signUp")
-    public ResponseEntity<SignupResponseDto> signUp(@RequestBody SignupRequestDto requestDto) {
-        try{
+    public ResponseEntity<SignupResponseDto> signUp(@Valid @RequestBody SignupRequestDto requestDto) {
             return ResponseEntity.status((HttpStatus.CREATED)).body(authService.userSignUp(requestDto));
-        } catch (Exception e) {
-            throw new RuntimeException("exception at signUp" + e.getMessage());
-        }
     }
     @PostMapping("/login")
-    public ResponseEntity<LoginResponseDto> login(@RequestBody LoginRequestDto loginRequestDto) {
-        try {
+    public ResponseEntity<LoginResponseDto> login(@Valid @RequestBody LoginRequestDto loginRequestDto) {
             return ResponseEntity.status(HttpStatus.CREATED).body(authService.userLogin(loginRequestDto));
-        } catch (Exception e) {
-            throw new RuntimeException("exception in login" + e.getMessage());
-        }
+    }
+    @PostMapping("/forgot-Password")
+    public ResponseEntity<String> sendResetLinkToEmail(@Valid @RequestBody ForgotPasswordRequestDto requestDto){
+        authService.sendPasswordResetLink(requestDto);
+        return ResponseEntity.ok("If an account exists, a reset link was sent.");
+    }
+    @PostMapping("/reset-Password")
+    public ResponseEntity<String> resetPassword(@Valid @RequestBody ResetPasswordRequestDto passwordRequestDto) {
+            authService.verifyAndResetPassword(passwordRequestDto);
+            return ResponseEntity.ok("Password Changed Successfully");
     }
 }

@@ -1,10 +1,10 @@
 package com.PixBrew.vocabMitra.service;
 
+import com.PixBrew.vocabMitra.dto.HiddenFieldVocabResponseDto;
 import com.PixBrew.vocabMitra.dto.VocabAddRequest;
 import com.PixBrew.vocabMitra.dto.VocabCardResponseDto;
 import com.PixBrew.vocabMitra.dto.VocabResponse;
 import com.PixBrew.vocabMitra.entity.Vocabs;
-import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.security.core.Authentication;
 
@@ -22,7 +22,17 @@ public interface VocabsService {
 
     Vocabs findById(Long vocabId);
 
-    List<VocabResponse> getVocabsByQuery(String qVocab);
+    List<VocabResponse> getVocabsByQuery(String qVocab, int page, int size);
 
     Page<VocabCardResponseDto> getVocabsByUseCaseTag(Authentication authentication, String useCaseTag, int page, int size, String sortBy);
+
+    List<HiddenFieldVocabResponseDto> publicGetVocabsByQuery(String query, int page, int size);
+
+    void vocabsUseCaseTagToUpperCase();
+
+    Page<VocabResponse> getAllPublicVocabs(int page, int size, String sortBy);
+
+    List<VocabCardResponseDto> privateGetVocabsByVocabType(Authentication auth, String vocabType, int page, int size, String sortBy);
+
+    List<VocabCardResponseDto> publicGetVocabsByVocabType(Authentication auth, String vocabType, int page, int size, String sortBy);
 }
