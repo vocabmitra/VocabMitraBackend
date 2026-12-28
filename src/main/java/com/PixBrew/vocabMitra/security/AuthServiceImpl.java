@@ -33,7 +33,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
-    @Value("${dev.forgot.password.frontend.url}")
+    @Value("${forgot.password.frontend.url}")
     private String resetPageUrl;
 
     private final ModelMapper modelMapper;
