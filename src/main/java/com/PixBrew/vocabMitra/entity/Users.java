@@ -44,8 +44,9 @@ public class Users implements UserDetails {
     @Column(columnDefinition = "integer default 0")
     private int maxStreak = 0;
 //    Referral variables
-    @Column(unique = true)
+    @Column(unique = true, nullable = false)
     private String myReferralCode;
+    @Builder.Default
     @Column(columnDefinition = "integer default 0")
     private int referralPoint = 0;
     // Tracks the exact calendar day they last interacted with a vocab

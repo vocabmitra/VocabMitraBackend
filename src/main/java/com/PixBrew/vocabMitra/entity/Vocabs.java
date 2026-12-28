@@ -26,5 +26,6 @@ public class Vocabs {
     private String example;
     private String message;
     private LocalDateTime updatedAt;
-    private Boolean isPremium;
+    @Builder.Default
+    private Boolean isPremium = true;
 }
